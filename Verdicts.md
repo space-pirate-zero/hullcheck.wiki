@@ -19,8 +19,9 @@ it.
 
 `UNPROVABLE` is a finding about the *experiment*, not about the gate. A gate invoked
 as `git log --oneline origin/main...HEAD` fails its control run in a copy with no
-`.git`, and calling that `BROKEN` would be a verdict hullcheck did not earn. See
-[[Verified mode]] and `needs_git`.
+`.git`, and calling that `BROKEN` would be a verdict hullcheck did not earn. The same
+holds with `needs_git` from a linked worktree, whose pointer to the real repository is
+withheld on purpose. See [[Verified mode]].
 
 Only `HOLD` counts as covered.
 

@@ -11,7 +11,7 @@ and never writes to the repository it reads. Each of those is asserted by a gate
 this repository's own `Makefile`, not by a sentence in a README.
 
 ```sh
-go install github.com/space-pirate-zero/hullcheck/cmd/hullcheck@latest
+go install github.com/space-pirate-zero/hullcheck/cmd/hullcheck@latest   # Go 1.26+
 hullcheck .
 ```
 

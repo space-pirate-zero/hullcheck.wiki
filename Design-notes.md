@@ -38,9 +38,23 @@ The same shape applies to refusals: run it normally, then run it under the condi
 ## It never writes to your repository
 
 Asserted by `make readonly`, which runs the binary and fails on any working-tree
-change. Verified mode applies every fixture inside a throwaway copy, and a `.git`
-carried into that copy is never rewritten to point back at the original — that would
-let a command under test write into the repository hullcheck is reading.
+change. Verified mode applies every fixture inside a throwaway copy, and the copy is
+walled off from the original:
+
+- a copied `.git` **file** (worktree, submodule) has its absolute pointer withheld;
+- a copied `.git` **directory** loses `core.worktree`, an absolute path back to the
+  real checkout;
+- commands under test do not inherit `GIT_DIR`, `GIT_INDEX_FILE` or the other
+  repository-locating variables, and git's upward search stops at the copy.
+
+Each of those was a real route. Before hullcheck#20, a gate under test could commit
+into the real repository from a worktree, and a `git rm` in the copy deleted a real
+file.
+
+**A ref is never an option.** `--since` and `diff --base` pass a ref to `git archive`.
+A ref starting with `-` is refused, and the ref goes after `--end-of-options`. Before
+hullcheck#19, `--since "--output=<path>"` could truncate any file the user could write,
+and `--base "--remote=<url>"` made a network call.
 
 ## Zero third-party dependencies
 
@@ -55,6 +69,12 @@ This is why the manifest parser is hand-written. See [[Manifest format]].
 Asserted by `make network` as a property of the artifact — no network package in the
 core's dependency graph — not as a promise in a README. The optional assist layer is
 a separate binary; the core cannot reach a network even if it wanted to.
+
+The assist layer tells you when your code leaves the machine, so that word has to be
+true. "Local" is decided by parsing the URL's host (`localhost` or a loopback IP), not
+by searching the string: a substring test once called `http://localhost.evil.example`
+local. It also refuses to send an API key over plain `http://` to anything that is
+not loopback.
 
 ## A gate that cannot fail is worse than no gate
 

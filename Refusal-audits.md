@@ -66,6 +66,17 @@ so the command always runs, but anything the command itself looks up is subject 
 the new `PATH`. Prefer `./tool.sh` over `sh tool.sh`, or exit 127 will be reported as
 a crash — which is what it is.
 
+**Check that the replaced `PATH` actually creates the condition where you run it.**
+`PATH=/usr/bin:/bin` hides `node` on macOS, but on a Linux box where `node` comes from
+the distribution's package it *lives* in `/usr/bin`. There the condition is never
+created, the tool runs normally, and the verdict is a false `PROCEEDS`. The same
+`PATH` may also select a different interpreter than the control used (macOS's system
+`python3`, say); pin `expect_output` so a version error cannot pass as a refusal.
+
+**Prove the entry can fail before you trust it.** Break the refusal on purpose (make
+the tool carry on without the thing it needs), run `--refusals`, and expect
+`PROCEEDS`. A `REFUSES` that could never have been anything else proves nothing.
+
 ## Git conditions
 
 A tool that refuses to run inside a linked worktree checks whether `.git` is a file.
@@ -95,6 +106,11 @@ UNPROVABLE asset-indexer   the tool ran to success, but the condition is a git f
 Whether the condition could exist is read off the copy, not off the flag: a directory
 that is not a git work tree has no `.git` to carry, and the message says so instead of
 recommending a flag that would change nothing.
+
+**Run git-condition refusals from a standalone clone.** From a linked worktree the copy
+is *already* a worktree: its `.git` is a file, with the real pointer withheld (see
+[[Verified mode]]). A worktree refusal therefore fires in the control run too, and the
+verdict is `UNPROVABLE`, naming the linked worktree as the reason.
 
 ## Exit codes
 

@@ -57,6 +57,9 @@ byte-identical with and without a tty.
 | `--clauses` | numbered clauses that were seen and **not** counted, and why |
 | `--owners` | gates with one owner or none, from CODEOWNERS |
 
+A **ref** given to `--since` or `diff --base` must not start with `-`: it is refused
+rather than handed to `git archive`, where it would be read as an option.
+
 `--clauses` is what makes the denominator auditable. "36 rules found in 4 policy
 documents" reads like a measurement; this is how you check it.
 

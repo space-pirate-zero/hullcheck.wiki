@@ -40,6 +40,12 @@ provenance:
 `INCOMPLETE` is the interesting one: a record that exists and does not answer is the
 shape most provenance drift takes.
 
+**A record is read from inside the repository and nowhere else.** The `record:`
+template is manifest text that a pull request can change. A template that climbs out
+with `..`, or a record that is a symlink out of the tree, reads `MISSING`: a record
+outside the repository is not provenance for it, and reading it would turn the verdict
+into an oracle for files elsewhere on the machine.
+
 ## Exit codes
 
 `0` everything recorded · `1` anything missing or incomplete · `2` no scheme

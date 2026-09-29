@@ -23,7 +23,7 @@ hopeful guess.
 | passes | fails | `HOLD` — proven |
 | passes | passes | `FAKE` — a patch that is only paint |
 | fails | — | `BROKEN` — it discriminates nothing |
-| fails, and the gate reads git in a copy with no `.git` | — | `UNPROVABLE` |
+| fails, and the gate reads git in a copy with no repository | — | `UNPROVABLE` |
 | either hangs | — | `BROKEN` — a hang is not a catch |
 
 A gate declared without a `fixture_path` is reported `HOLD` with the words *"gate
@@ -103,18 +103,52 @@ or whether the checkout is a worktree says so:
       needs_git: true
 ```
 
-`.git` is copied verbatim, including the case where it is a *file* rather than a
-directory. Rewriting that pointer to reach the original repository would let a command
-under test write into the repository hullcheck is reading — not a trade worth a
-verdict. A linked worktree therefore arrives with a gitdir that goes nowhere: enough
-for a tool that asks whether it is in a worktree, not enough for one that reads
-history, which then fails honestly.
+A `.git` **directory** is copied, so the copy gets a repository of its own, with one
+change: a `core.worktree` setting is removed from the *copy's* config. It is an
+absolute path to the real checkout, and left in place, git in the copy worked on the
+original files. A `git rm` in the copy deleted a real one.
+
+A `.git` **file** (a linked worktree, or a submodule) is kept as a file, but its
+pointer is withheld. The real pointer is an absolute `gitdir:` path to the original
+repository, and copied verbatim it resolved: up to `222b267`, a committing gate
+verified from a worktree wrote commits into the real repository and scored `FAKE`.
+Now a tool that asks "am I in a worktree?" still sees yes, and git sees no repository.
+A git-reading gate verified from a worktree is therefore `UNPROVABLE`:
+
+```
+UNPROVABLE  R-1  the gate reads git, and the scratch copy has no .git, so it fails
+                 (exit 128) with the rule intact for a reason that says nothing about
+                 the gate - this is a linked worktree or submodule, whose .git points
+                 at the real repository; hullcheck withholds that pointer so nothing
+                 under test can write to it - run from a standalone clone to prove this
+```
+
+To prove a git-reading gate, run `--verify` from a standalone clone.
 
 Without `needs_git`, a git-reading gate that fails its control is reported
 `UNPROVABLE`, naming the fix. `BROKEN` is a finding about the gate; this is a finding
 about the experiment, and they do not share a word.
 
+## What a command under test can reach
+
+Commands run through `sh -c` inside the copy, with the caller's environment, **except**:
+
+- **The variables that tell git where a repository is** are dropped: `GIT_DIR`,
+  `GIT_WORK_TREE`, `GIT_INDEX_FILE`, `GIT_COMMON_DIR`, `GIT_OBJECT_DIRECTORY`,
+  `GIT_ALTERNATE_OBJECT_DIRECTORIES`. git sets some of them for hooks, and inherited
+  they aim every git command at the real repository.
+- **`GIT_CEILING_DIRECTORIES`** is set to the copy's parent, so git's upward search
+  stops at the copy. A copy made under `--scratch-dir` inside another repository cannot
+  find that repository.
+- A variable the manifest sets or unsets on purpose (`env:` / `unset_env:`) is kept as
+  declared: that is a condition, not a leak.
+- `HULLCHECK=1` is set, so a tool can tell it is under test.
+
 ## Security
 
 `--verify` runs commands the manifest declares. That is executing content from the
-repository, by explicit opt-in, and it is documented as such in `SECURITY.md`.
+repository, by explicit opt-in, and `SECURITY.md` says so. Whoever can edit
+`.hullcheck.yml` can run code wherever `--verify` or `--refusals` runs, **with the
+caller's environment**. Treat them like `make test`: fine on a `pull_request` run, and
+never on `pull_request_target` or any job that checks out untrusted code next to
+secrets. See [[Continuous integration]].

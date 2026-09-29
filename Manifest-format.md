@@ -65,7 +65,7 @@ rules:
 | `gate.proves` | prose: what you claim the gate does. Documentation. |
 | `gate.fixture_path` | a file whose presence violates the rule |
 | `gate.fixture_body` | its content |
-| `gate.needs_git` | copy `.git` into the scratch copy for this gate |
+| `gate.needs_git` | copy `.git` into the scratch copy for this gate (a worktree's pointer is withheld; see [[Verified mode]]) |
 
 Without a fixture, a gate is **declared but not proven**, and the report says so in
 those words. A claim is not evidence.
@@ -116,7 +116,7 @@ refusals:
 | `empty_dir` | run against an empty directory instead of a copy |
 | `env` | replace or add environment variables for the run that should refuse |
 | `unset_env` | remove them |
-| `needs_git` | copy `.git`, for a condition that is a git fact |
+| `needs_git` | copy `.git`, for a condition that is a git fact; run from a standalone clone |
 | `expect_exit` | the exit code it claims to use when refusing |
 | `expect_output` | a string it must print, so a crash is not read as a refusal |
 
@@ -145,4 +145,5 @@ provenance:
 | `ignore` | globs excluded from the artifact set |
 
 A `record:` with neither placeholder is a single shared record, such as an SBOM
-covering a whole tree.
+covering a whole tree. A record path that leads outside the repository, by `..` or a
+symlink, reads `MISSING`.

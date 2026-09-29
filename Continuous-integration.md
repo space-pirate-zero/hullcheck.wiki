@@ -1,5 +1,49 @@
 # Continuous integration
 
+## As a GitHub Action
+
+The repository is a composite action. It builds hullcheck with `setup-go` (Go 1.26)
+on the runner, so there is nothing to publish and nothing to install.
+
+```yaml
+permissions:
+  contents: read
+
+jobs:
+  hullcheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0          # diff-base and since need history
+      - uses: space-pirate-zero/hullcheck@<commit-sha>
+        with:
+          diff-base: ${{ github.event.pull_request.base.sha }}
+```
+
+**Pin a commit SHA.** The repository has no release tags yet, so `@v1` cannot resolve,
+and the job dies at `startup_failure` before a step runs. A SHA is also what GitHub
+recommends for third-party actions: a tag can be moved under you.
+
+| input | default | |
+|---|---|---|
+| `path` | `.` | directory to read |
+| `fail-under` | *(empty)* | fail below this gate coverage %; empty reports without failing |
+| `weighted` | `false` | judge `fail-under` against severity-weighted coverage |
+| `verify` | `false` | prove each declared gate (runs the manifest's commands) |
+| `since` | *(empty)* | report how coverage moved from this ref |
+| `diff-base` | *(empty)* | fail on rules newly unenforced since this ref |
+| `format` | `text` | `text`, `json` or `markdown` |
+| `summary` | `true` | write the reading to the job summary |
+
+Outputs: `coverage`, `weighted-coverage`, `breaches`. They are filled even when the
+gating step fails the job.
+
+Inputs reach the action's shell only through environment variables, never pasted
+into its script, so an input fed from something a contributor controls (a branch
+name, a PR title) is data, not code. That was fixed in hullcheck#19; before it, an
+input wired to `github.head_ref` ran as shell.
+
 ## As a ratchet
 
 Fail the build below a threshold. Weighted coverage weights each rule by declared
@@ -58,8 +102,13 @@ Self-contained SVG on stdout, no network call, nothing fetched at render time.
 
 ## Verified mode in CI
 
-`--verify` executes commands your manifest declares, and copies the repository once
-per rule. On a large repository, bound it:
+`--verify` executes commands your manifest declares, **with the job's environment**.
+Whoever can edit `.hullcheck.yml` can run code there. Run it on `pull_request`, where
+a fork's run gets no secrets. **Never on `pull_request_target`**, or any trigger that
+checks out untrusted code next to credentials. Keep the job's token read-only
+(`permissions: contents: read`).
+
+It also copies the repository once per rule. On a large repository, bound it:
 
 ```sh
 hullcheck --no-banner --scratch-plan .            # what would this cost
