@@ -15,6 +15,46 @@ the declared way, in the second has proven anything.
 The verdict that matters is `PROCEEDS`: a tool that claims to stop and does not. That
 is a silent downgrade, and it is the failure the whole project is about.
 
+## Two runs, two copies
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant H as hullcheck
+    participant A as copy A (control)
+    participant B as copy B or empty dir (treatment)
+    participant T as tool
+    H->>A: fresh copy
+    H->>T: run in A, ambient environment
+    T-->>H: exit code
+    alt control failed or hung
+        H-->>H: BROKEN (or UNPROVABLE for a git fact with no repository)
+    else control succeeded
+        H->>B: fresh copy, or an empty directory (empty_dir)
+        H->>B: remove / write fixture_path
+        H->>T: run in B with env / unset_env applied
+        T-->>H: exit code + output
+        H-->>H: judge (below)
+    end
+```
+
+A second copy, not the first one reused: whatever the control run wrote must not
+leak into the treatment.
+
+```mermaid
+flowchart TD
+    t(["treatment result"]) --> hung{"hung?"}
+    hung -->|yes| b1["BROKEN<br/>hung instead of refusing"]
+    hung -->|no| z{"exit 0?"}
+    z -->|"yes, and the condition is a git fact<br/>with no repository in the copy"| u["UNPROVABLE"]
+    z -->|yes| p["PROCEEDS<br/>a silent downgrade"]
+    z -->|no| e{"exit = expect_exit?"}
+    e -->|no| b2["BROKEN<br/>a crash is not a refusal"]
+    e -->|yes| o{"output contains<br/>expect_output?"}
+    o -->|no| b3["BROKEN<br/>may have failed for another reason"]
+    o -->|yes| ok["REFUSES, proven"]
+```
+
 ## Creating the condition
 
 | how | key |

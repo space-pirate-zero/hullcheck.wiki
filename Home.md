@@ -30,6 +30,27 @@ hullcheck --print-manifest . > .hullcheck.yml   # review it, add fixtures
 hullcheck --verify .
 ```
 
+## How the pieces fit
+
+```mermaid
+flowchart LR
+    repo[("your repository")] --> docs["policy documents<br/>RULES.md, CONTRIBUTING.md, ADRs"]
+    repo --> gsrc["gates<br/>Makefile, CI jobs, hooks, check scripts"]
+    docs --> rules["rules<br/>numbered clauses, modal bullets"]
+    gsrc --> gates["gates that run"]
+    rules --> match{"matcher"}
+    gates --> match
+    match --> reading["READING<br/>HOLD / BREACH / UNLOGGED"]
+    manifest[/".hullcheck.yml"/] -.->|"--verify"| proof["prove each gate<br/>in a scratch copy"]
+    reading --> score["SCORE<br/>reading + proven links"]
+    proof --> score
+    manifest -.->|"--refusals"| ref["refusal audit"]
+    manifest -.->|"--provenance"| prov["provenance audit"]
+```
+
+A reading needs nothing but the repository. Everything to the right of the dotted
+lines needs a `.hullcheck.yml`, because only a declaration can be proven.
+
 ## Pages
 
 | | |

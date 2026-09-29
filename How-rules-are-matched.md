@@ -11,6 +11,18 @@ When in doubt it reports `BREACH`.
 
 ## Three signals, in descending order of trust
 
+```mermaid
+flowchart TD
+    r(["rule + candidate gate"]) --> a{"the rule names the gate<br/>(Gate: line)?"}
+    a -->|yes| hold1["HOLD<br/>the repository's own word"]
+    a -->|no| tok["tokens: ≥ 5 chars, not stopwords,<br/>not in > 25% of gates, directories dropped"]
+    tok --> b{"one distinctive word shared with<br/>the gate's name or command?"}
+    b -->|yes| hold2["HOLD"]
+    b -->|no| c{"two distinct words shared<br/>with the gate's filename?"}
+    c -->|yes| hold3["HOLD"]
+    c -->|no| br["no link, and BREACH<br/>if no gate links at all"]
+```
+
 **1. The rule names its gate.** A `Gate: make preflight` annotation is the repository's
 own word, and nothing beats it. A path written there is trusted, because writing it
 there is a deliberate act.

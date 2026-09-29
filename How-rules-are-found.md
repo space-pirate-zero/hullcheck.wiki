@@ -5,6 +5,23 @@ a numbered clause, a bullet or heading carrying an obligation modal — not by a
 model's opinion of what the prose means. That is the whole reason the reading is
 reproducible and can run with the network off.
 
+```mermaid
+flowchart TD
+    tree[("repository tree")] --> pol{"a policy filename, or<br/>Markdown in adr/, rfc/, policy/…?"}
+    pol -->|no| skip["not read"]
+    pol -->|yes| doc["policy document"]
+    doc --> fence{"inside a fenced<br/>code block?"}
+    fence -->|yes| none["states nothing"]
+    fence -->|no| kind{"line shape"}
+    kind -->|"numbered clause"| block["judge the whole block<br/>clause line + everything under it"]
+    kind -->|"bullet or heading"| modal{"obligation modal?"}
+    block --> gl{"Gate: line, or a<br/>modal in the block?"}
+    gl -->|yes| rule["RULE<br/>severity from the modal"]
+    gl -->|no| declined["declined<br/>listed by --clauses"]
+    modal -->|yes| rule
+    modal -->|no| none
+```
+
 ## Which documents count as policy
 
 By filename, wherever they appear:

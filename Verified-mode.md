@@ -11,6 +11,27 @@ hullcheck --verify .
 
 ## Control, then treatment
 
+```mermaid
+flowchart TD
+    start(["declared rule"]) --> g{"gate declared?"}
+    g -->|no| breach["BREACH<br/>no gate declared"]
+    g -->|yes| f{"fixture_path?"}
+    f -->|no| claim["HOLD, declared but not proven"]
+    f -->|yes| copy["fresh scratch copy"]
+    copy --> ctl["CONTROL<br/>run the gate, rule intact"]
+    ctl --> ch{"finished?"}
+    ch -->|"hung"| b1["BROKEN<br/>a hang is not a catch"]
+    ch -->|"exit ≠ 0"| git{"gate reads git and<br/>copy has no repository?"}
+    git -->|yes| unp["UNPROVABLE<br/>names the fix"]
+    git -->|no| b2["BROKEN<br/>fails with the rule intact"]
+    ch -->|"exit 0"| fix["write fixture_path<br/>(break the rule)"]
+    fix --> trt["TREATMENT<br/>run the gate again"]
+    trt --> th{"result"}
+    th -->|"hung"| b3["BROKEN"]
+    th -->|"exit ≠ 0"| hold["HOLD, proven"]
+    th -->|"exit 0"| fake["FAKE<br/>passes with the rule broken"]
+```
+
 **Control:** run the gate on an unmodified copy. Without this, a gate that cannot run
 at all exits non-zero and reads as one that works — exit 127 is indistinguishable
 from a caught violation. The control is what makes this an experiment rather than a
@@ -54,6 +75,32 @@ the reading. The one thing it will not do is guess: where a declaration names no
 `source:` and several rules share its id, nothing is changed and nothing is added.
 
 ## The scratch copy
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant H as hullcheck
+    participant R as your repository
+    participant C as scratch copy
+    participant G as gate command
+    H->>R: git ls-files: tracked + untracked, not ignored (or walk, outside git)
+    H->>H: measure bytes and files
+    alt over --max-copy or --max-files
+        H-->>H: REFUSED, nothing copied
+    else within limits
+        H->>C: copy the file list
+        opt needs_git
+            H->>C: copy .git (file: pointer withheld, dir: core.worktree removed)
+        end
+        H->>G: run in C, git walled in
+        G-->>H: control exit code
+        H->>C: write fixture_path
+        H->>G: run in C again
+        G-->>H: treatment exit code
+        H->>C: delete the copy
+    end
+    Note over R: never written to
+```
 
 Every fixture is applied inside a throwaway copy under the OS temp directory (or
 `--scratch-dir`), removed afterwards. The read-only guarantee survives verified mode.
@@ -130,6 +177,20 @@ Without `needs_git`, a git-reading gate that fails its control is reported
 about the experiment, and they do not share a word.
 
 ## What a command under test can reach
+
+```mermaid
+flowchart LR
+    subgraph copy ["scratch copy"]
+        cmd["gate or tool<br/>under test"]
+        dotgit[".git<br/>(only with needs_git)"]
+    end
+    real[("real repository")]
+    cmd -->|"works on"| dotgit
+    cmd -. "GIT_DIR, GIT_INDEX_FILE… dropped" .-x real
+    cmd -. "upward search stops at the copy" .-x real
+    dotgit -. "worktree pointer withheld" .-x real
+    dotgit -. "core.worktree removed" .-x real
+```
 
 Commands run through `sh -c` inside the copy, with the caller's environment, **except**:
 

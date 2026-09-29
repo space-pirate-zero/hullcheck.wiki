@@ -31,6 +31,20 @@ provenance:
 
 ## Verdicts
 
+```mermaid
+flowchart TD
+    a(["artifact matching artifacts:<br/>and not ignore:"]) --> x["expand record:<br/>{artifact}, {base}"]
+    x --> in{"record inside the repository<br/>and readable?"}
+    in -->|no| miss["MISSING"]
+    in -->|yes| req{"require: declared?"}
+    req -->|no| rec1["RECORDED"]
+    req -->|yes| js{"parses as JSON?"}
+    js -->|no| inc1["INCOMPLETE"]
+    js -->|yes| fl{"every required field<br/>present and non-empty?"}
+    fl -->|no| inc2["INCOMPLETE<br/>names the absent fields"]
+    fl -->|yes| rec2["RECORDED"]
+```
+
 | | |
 |---|---|
 | `RECORDED` | a record exists and every required field is filled |
