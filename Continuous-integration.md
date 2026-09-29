@@ -16,14 +16,21 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0          # diff-base and since need history
-      - uses: space-pirate-zero/hullcheck@<commit-sha>
+      - uses: space-pirate-zero/hullcheck@v1
         with:
           diff-base: ${{ github.event.pull_request.base.sha }}
 ```
 
-**Pin a commit SHA.** The repository has no release tags yet, so `@v1` cannot resolve,
-and the job dies at `startup_failure` before a step runs. A SHA is also what GitHub
-recommends for third-party actions: a tag can be moved under you.
+**`v1` moves; a SHA does not.** `v1` is a moving major tag: it follows the newest v1
+release, so fixes arrive without editing the workflow. To freeze instead (GitHub's
+advice for any third-party action), pin the commit `v1` points at:
+
+```sh
+git ls-remote https://github.com/space-pirate-zero/hullcheck refs/tags/v1
+```
+
+`v1` was first cut on 2026-09-28. Before that the repository had no tags, and a
+workflow using `@v1` died at `startup_failure` before a step ran.
 
 | input | default | |
 |---|---|---|
